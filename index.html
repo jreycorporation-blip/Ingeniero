@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feliz Día del Ingeniero, Roberto</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #030308;
+            color: #00d2ff;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Fondo Matrix */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.3;
+        }
+
+        /* Contenedor Principal (Más pequeño y compacto) */
+        .container {
+            position: relative;
+            z-index: 2;
+            width: 90%;
+            max-width: 480px; /* Reducido para que no ocupe toda la pantalla */
+            height: 85vh;
+            max-height: 650px;
+            background: rgba(8, 12, 24, 0.9);
+            border: 2px solid #0055ff;
+            box-shadow: 0 0 25px rgba(0, 85, 255, 0.35);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* Consola / Terminal */
+        .terminal {
+            font-size: 13px;
+            line-height: 1.4;
+            height: 85px;
+            border-bottom: 1px dashed rgba(0, 210, 255, 0.25);
+            overflow: hidden;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 7px;
+            height: 14px;
+            background-color: #00d2ff;
+            animation: parpadeo 0.7s infinite;
+            vertical-align: middle;
+        }
+
+        /* Bloque del Corazón y Declaración Directa */
+        .heart-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 150px;
+            gap: 10px;
+        }
+
+        .heart-bit {
+            font-size: 8px; /* Ligeramente más pequeño para el recuadro compacto */
+            line-height: 8px;
+            white-space: pre;
+            text-align: center;
+            color: #0055ff;
+            text-shadow: 0 0 5px #0055ff;
+            transition: all 0.3s ease;
+            transform: scale(0);
+        }
+
+        .heart-bit.show {
+            transform: scale(1);
+            animation: latido 1.2s infinite ease-in-out alternate;
+        }
+
+        .love-statement {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ffffff;
+            text-shadow: 0 0 8px #00d2ff, 0 0 15px #ff0055;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(5px);
+            transition: all 0.8s ease;
+        }
+
+        .love-statement.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Contenedor de Mañanitas con Scroll */
+        .lyrics-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* Ocultar barra de scroll pero mantener funcionalidad */
+        .lyrics-container::-webkit-scrollbar {
+            width: 4px;
+        }
+        .lyrics-container::-webkit-scrollbar-thumb {
+            background: #0055ff;
+            border-radius: 2px;
+        }
+
+        .line {
+            opacity: 0;
+            transform: translateY(8px);
+            transition: all 0.4s ease;
+            font-size: 13.5px;
+            line-height: 1.4;
+            text-shadow: 0 0 3px rgba(0, 212, 255, 0.4);
+        }
+
+        .line.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Mensaje Final */
+        .final-message {
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            color: #ffffff;
+            text-shadow: 0 0 10px #00d2ff, 0 0 20px #ff0055;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: all 0.8s ease;
+            padding-top: 10px;
+            border-top: 1px dashed rgba(0, 210, 255, 0.25);
+        }
+
+        .final-message.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Animaciones */
+        @keyframes parpadeo {
+            50% { opacity: 0; }
+        }
+
+        @keyframes latido {
+            0% {
+                transform: scale(0.95);
+                color: #0066ff;
+                text-shadow: 0 0 6px #0055ff;
+            }
+            100% {
+                transform: scale(1.05);
+                color: #00f0ff;
+                text-shadow: 0 0 15px #00d2ff, 0 0 20px #0055ff;
+            }
+        }
+    </style>
+</head>
+<body>
+  <audio id="bg-music" src="musica.mp3" loop></audio>
+    <canvas id="matrix"></canvas>
+
+    <div class="container">
+        <!-- Simulación de IA -->
+        <div class="terminal">
+            <span id="ai-text"></span><span class="cursor" id="terminal-cursor"></span>
+        </div>
+
+        <!-- Sección del Corazón e Identidad -->
+        <div class="heart-section">
+            <div id="heart" class="heart-bit"></div>
+            <div id="statement" class="love-statement">TE AMO INGENIERO ROBERTO ❤️</div>
+        </div>
+
+        <!-- Versos de las Mañanitas -->
+        <div class="lyrics-container" id="lyrics"></div>
+
+        <!-- Mensaje Final Dedicado -->
+        <div id="final" class="final-message"></div>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURACIÓN DE LA LLUVIA MATRIX (TONOS AZULES) ---
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const katakana = "01010101";
+        const alphabet = katakana.split("");
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const rainDrops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(3, 3, 8, 0.06)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < rainDrops.length; i++) {
+                const text = alphabet[Math.floor(Math.random() * alphabet.length)];
+                const blueTones = ['#0044cc', '#0088ff', '#00d2ff', '#ffffff'];
+                ctx.fillStyle = blueTones[Math.floor(Math.random() * blueTones.length)];
+                ctx.font = fontSize + 'px monospace';
+                
+                ctx.fillText(text, i * fontSize, rainDrops[i] * fontSize);
+
+                if (rainDrops[i] * fontSize > canvas.height && Math.random() > 0.98) {
+                    rainDrops[i] = 0;
+                }
+                rainDrops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 33);
+
+        // --- 2. MODELADO DEL CORAZÓN EN 0s Y 1s ---
+        const heartMatrix = [
+            "  0000   1111  ",
+            " 010101 101010 ",
+            "010101010101010",
+            "101010101010101",
+            " 0101010101010 ",
+            "  10101010101  ",
+            "   010101010   ",
+            "    1010101    ",
+            "     01010     ",
+            "      101      ",
+            "       0       "
+        ].join("\n");
+
+        // --- 3. CONTENIDO CONTROLES ---
+        const aiLogs = [
+            "> Initializing Love_Engine.exe...",
+            "> Profile found: Engineer Roberto.",
+            "> Running core_tribute_protocol.sh...\n"
+        ];
+
+        const poemLines = [
+            "Estas son las mañanitas",
+            "que GitHub viene a cantar,",
+            "hoy por ser el Día del Ingeniero",
+            "te las queremos dedicar.",
+            "💻 [Status: Compilando año nuevo...]",
+            "Ya compiló un nuevo año,",
+            "sin errores al iniciar,",
+            "que tu código siempre corra",
+            "y nunca deje de deployar.",
+            "🚀 [Status: Validando entornos...]",
+            "Que los bugs sean muy pequeños,",
+            "que los merges salgan bien,",
+            "que el café nunca te falte",
+            "ni el Wi-Fi tampoco, amén.",
+            "☕ [Status: Inyectando cafeína...]",
+            "Mientras haces un commit,",
+            "y otro push para avanzar,",
+            "recuerda que tu esfuerzo",
+            "mucho nos hace admirar.",
+            "✨ [Status: Desplegando en producción...]",
+            "¡Feliz Día del Ingeniero!",
+            "Que tu lógica y pasión",
+            "sigan creando grandes proyectos",
+            "con talento y dedicación."
+        ];
+
+        // --- 4. EJECUCIÓN ---
+        const aiTextContainer = document.getElementById('ai-text');
+        const lyricsContainer = document.getElementById('lyrics');
+        const heartElement = document.getElementById('heart');
+        const statementElement = document.getElementById('statement');
+        const finalElement = document.getElementById('final');
+
+        let logIndex = 0;
+        let charIndex = 0;
+
+        function typeAILogs() {
+            if (logIndex < aiLogs.length) {
+                let currentLine = aiLogs[logIndex];
+                if (charIndex < currentLine.length) {
+                    aiTextContainer.innerHTML += currentLine.charAt(charIndex);
+                    charIndex++;
+                    setTimeout(typeAILogs, 20);
+                } else {
+                    aiTextContainer.innerHTML += "<br>";
+                    logIndex++;
+                    charIndex = 0;
+                    setTimeout(typeAILogs, 300);
+                }
+            }else {
+              document.getElementById('terminal-cursor').style.display = 'none';
+    
+    // REPRODUCIR MÚSICA AL TERMINAR LA IA
+    const music = document.getElementById('bg-music');
+    if (music) {
+        music.play().catch(e => console.log("Esperando clic para activar audio"));
+            } 
+            else {
+                document.getElementById('terminal-cursor').style.display = 'none';
+                displayHeartAndStatement();
+            }
+            displayHeartAndStatement();
+        }
+      }
+      document.addEventListener('click', () => {
+    const music = document.getElementById('bg-music');
+    if (music) {
+        // Intenta reproducir un milisegundo y lo pausa, solo para "desbloquear" el permiso
+        music.play().then(() => music.pause()).catch(e => console.log(e));
+    }
+}, { once: true });
+        function displayHeartAndStatement() {
+            heartElement.innerText = heartMatrix;
+            heartElement.classList.add('show');
+            
+            // Muestra el texto "TE AMO INGENIERO ROBERTO" justo después del corazón
+            setTimeout(() => {
+                statementElement.classList.add('show');
+                setTimeout(showPoemLine, 1000);
+            }, 600);
+        }
+
+        let lineIndex = 0;
+        function showPoemLine() {
+            if (lineIndex < poemLines.length) {
+                const lineDiv = document.createElement('div');
+                lineDiv.className = 'line';
+                lineDiv.innerText = poemLines[lineIndex];
+                
+                if(poemLines[lineIndex].includes('[')) {
+                    lineDiv.style.color = '#0088ff';
+                    lineDiv.style.fontSize = '12px';
+                }
+
+                lyricsContainer.appendChild(lineDiv);
+
+                setTimeout(() => {
+                    lineDiv.classList.add('visible');
+                    lyricsContainer.scrollTop = lyricsContainer.scrollHeight;
+                }, 50);
+
+                lineIndex++;
+                setTimeout(showPoemLine, 2200); 
+            } else {
+                setTimeout(showFinalMessage, 1200);
+            }
+        }
+
+        function showFinalMessage() {
+            finalElement.innerText = "🎉 ¡Muchas felicidades! 🎉";
+            finalElement.classList.add('show');
+        }
+
+        window.onload = () => {
+            setTimeout(typeAILogs, 500);
+        };
+    </script>
+</body>
+</html>
